@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Country Simulator</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; }
+  #map { width: 100%; max-width: 900px; margin: auto; display: block; }
+  svg { width: 100%; height: auto; cursor: pointer; }
+  .country { fill: #ccc; stroke: #333; stroke-width: 0.5; transition: fill 0.3s; }
+  .country:hover { fill: #6ca0dc; cursor: pointer; }
+  #info { max-width: 900px; margin: 10px auto; padding: 10px; background:#f0f0f0; }
+  #controls { max-width: 900px; margin: 10px auto; padding: 10px; background:#ddd; display: flex; justify-content: space-between; align-items: center; }
+  button { padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  select { padding: 6px; }
+</style>
+</head>
+<body>
+
+<h2 style="text-align:center;">Country Simulator - India Start</h2>
+
+<div id="controls">
+  <div>
+    <button id="nextTurnBtn">Next Turn (1 Month)</button>
+  </div>
+  <div>
+    <label>Selected Country: <span id="selectedCountryName">India</span></label>
+  </div>
+</div>
+
+<svg id="map" viewBox="0 0 800 450" aria-label="World map">
+  <!-- Simplified world map with clickable countries -->
+  <!-- India -->
+  <path class="country" id="IN" d="M550,300 L570,310 L580,300 L575,290 L560,280 Z" title="India"></path>
+  <!-- USA -->
+  <path class="country" id="US" d="M100,150 L130,160 L140,140 L120,130 L105,140 Z" title="USA"></path>
+  <!-- China -->
+  <path class="country" id="CN" d="M600,280 L620,290 L630,270 L610,260 L600,270 Z" title="China"></path>
+  <!-- Russia -->
+  <path class="country" id="RU" d="M580,200 L620,210 L630,190 L590,180 Z" title="Russia"></path>
+  <!-- Brazil -->
+  <path class="country" id="BR" d="M200,330 L230,340 L240,320 L220,310 Z" title="Brazil"></path>
+  <!-- South Africa -->
+  <path class="country" id="ZA" d="M520,380 L540,390 L550,370 L530,360 Z" title="South Africa"></path>
+</svg>
+
+<div id="info">
+  <h3>Country Information</h3>
+  <div id="countryDetails"></div>
+  <h4>Diplomacy</h4>
+  <select id="diplomacySelect"></select>
+  <button id="improveRelationBtn">Improve Relations</button>
+  <button id="worsenRelationBtn">Worsen Relations</button>
+</div>
+
+<script>
+// Basic country data (realistic but simplified)
+const countries = {
+  IN: {
+    name: "India",
+    government: "Monarchy",
+    population: 1400000000,
+    gdp: 3200000000000, // USD
+    gdpGrowthRate: 0.07,
+    relations: {},
+    religion: { Hinduism: 0.79, Islam: 0.14, Others: 0.07 },
+  },
+  US: {
+    name: "USA",
+    government: "Federal Republic",
+    population: 330000000,
+    gdp: 25000000000000,
+    gdpGrowthRate: 0.025,
+    relations: {},
+    religion: { Christianity: 0.7, Others: 0.3 },
+  },
+  CN: {
+    name: "China",
+    government: "Communist State",
+    population: 1400000000,
+    gdp: 17000000000000,
+    gdpGrowthRate: 0.06,
+    relations: {},
+    religion: { Buddhism: 0.18, Christianity: 0.05, Others: 0.77 },
+  },
+  RU: {
+    name: "Russia",
+    government: "Federal Republic",
+    population: 145000000,
+    gdp: 1700000000000,
+    gdpGrowthRate: 0.02,
+    relations: {},
+    religion: { Christianity: 0.75, Islam: 0.1, Others: 0.15 },
+  },
+  BR: {
+    name: "Brazil",
+    government: "Federal Republic",
+    population: 210000000,
+    gdp: 1800000000000,
+    gdpGrowthRate: 0.02,
+    relations: {},
+    religion: { Christianity: 0.9, Others: 0.1 },
+  },
+  ZA: {
+    name: "South Africa",
+    government: "Federal Republic",
+    population: 59000000,
+    gdp: 350000000000,
+    gdpGrowthRate: 0.015,
+    relations: {},
+    religion: { Christianity: 0.85, Others: 0.15 },
+  }
+};
+
+let selectedCountryId = "IN";
+
+function updateCountryDetails() {
+  const c = countries[selectedCountryId];
+  if (!c) return;
+  const popMillion = (c.population / 1000000).toFixed(1);
+  const gdpTril = (c.gdp / 1e12).toFixed(2);
+  const gdpPerCapita = (c.gdp / c.population).toFixed(0);
+  const rel = Object.entries(c.relations).map(([k,v]) => {
+    const name = countries[k]?.name || k;
+    return `${name}: ${v.toFixed(1)}`;
+  }).join(", ") || "No diplomatic relations yet.";
+  
+  let religionStr = Object.entries(c.religion).map(([r, v]) => `${r}: ${(v*100).toFixed(1)}%`).join(", ");
+  
+  document.getElementById("countryDetails").innerHTML = `
+    <b>Name:</b> ${c.name} <br>
+    <b>Government:</b> ${c.government} <br>
+    <b>Population:</b> ${popMillion} million <br>
+    <b>GDP:</b> $${gdpTril} trillion <br>
+    <b>GDP per Capita:</b> $${gdpPerCapita} <br>
+    <b>Religion:</b> ${religionStr} <br>
+    <b>Relations:</b> ${rel}
+  `;
+  
+  document.getElementById("selectedCountryName").innerText = c.name;
+  updateDiplomacyOptions();
+}
+
+function updateDiplomacyOptions() {
+  const select = document.getElementById("diplomacySelect");
+  select.innerHTML = "";
+  for (const id in countries) {
+    if (id !== selectedCountryId) {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = countries[id].name;
+      select.appendChild(option);
+    }
+  }
+}
+
+function changeRelations(targetId, amount) {
+  const c = countries[selectedCountryId];
+  if (!c.relations[targetId]) c.relations[targetId] = 0;
+  c.relations[targetId] += amount;
+  if (c.relations[targetId] > 100) c.relations[targetId] = 100;
+  if (c.relations[targetId] < -100) c.relations[targetId] = -100;
+  updateCountryDetails();
+}
+
+function nextTurn() {
+  // 1 month passes, update GDP by growth rate
+  for (const id in countries) {
+    const c = countries[id];
+    // simple GDP growth: GDP *= (1 + monthly rate)
+    const monthlyGrowth = c.gdpGrowthRate / 12;
+    c.gdp *= (1 + monthlyGrowth);
+  }
+  alert("1 month passed. GDP updated.");
+  updateCountryDetails();
+}
+
+document.getElementById("map").addEventListener("click", e => {
+  if (!e.target.classList.contains("country")) return;
+  const id = e.target.id;
+  if (!countries[id]) return;
+  selectedCountryId = id;
+  updateCountryDetails();
+});
+
+document.getElementById("nextTurnBtn").addEventListener("click", () => {
+  nextTurn();
+});
+
+document.getElementById("improveRelationBtn").addEventListener("click", () => {
+  const target = document.getElementById("diplomacySelect").value;
+  changeRelations(target, 10);
+});
+
+document.getElementById("worsenRelationBtn").addEventListener("click", () => {
+  const target = document.getElementById("diplomacySelect").value;
+  changeRelations(target, -10);
+});
+
+// Initialize
+updateCountryDetails();
+
+</script>
+</body>
+</html>
